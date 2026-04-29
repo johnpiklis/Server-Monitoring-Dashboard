@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Server Monitor</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <h1>Server Monitoring Dashboard</h1>
+
+    <p>CPU Usage: <span id="cpu"></span>%</p>
+    <p>Memory Usage: <span id="memory"></span>%</p>
+    <p>Disk Usage: <span id="disk"></span>%</p>
+    
+    <canvas id="cpuChart" width="400" height="150"></canvas>
+
+<script>
+    let cpuData = []; 
+    let labels = [];
+
+    const ctx = document.getElementById('cpuChart').getContext('2d');
+    const cpuChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'CPU Usage',
+                data: cpuData,
+                borderWidth: 2
+            }]
+        }
+    });
+
+    function applyColor(id, value) {
+        let element = document.getElementById(id);
+
+        if (value > 80) {
+            element.style.color = "red";
+        } else if (value > 50) {
+            element.style.color = "orange";
+        } else {
+            element.style.color = "green";
+        }
+    }
+
+    async function fetchStats() {
+        const response = await fetch('/stats');
+        const data = await response.json();
+
+        // update text
+        document.getElementById('cpu').innerText = data.cpu;
+        document.getElementById('memory').innerText = data.memory;
+        document.getElementById('disk').innerText = data.disk;
+
+        // apply colors
+        applyColor('cpu', data.cpu);
+        applyColor('memory', data.memory);
+        applyColor('disk', data.disk);
+
+        // update chart
+        cpuData.push(data.cpu);
+        labels.push(new Date().toLocaleTimeString());
+
+        if (cpuData.length > 10) {
+            cpuData.shift();
+            labels.shift();
+        }
+
+        cpuChart.update();
+    }
+
+    setInterval(fetchStats, 2000);
+</script>
+
+</body>
+</html>
